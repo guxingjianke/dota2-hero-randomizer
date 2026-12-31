@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Dota 2 全英雄随机抽取工具：收录 128 位英雄头像，一键随机选择你的下一位英雄。">
+  <meta name="theme-color" content="#080b10">
+  <meta name="color-scheme" content="dark">
+  <title>英雄命运轮盘 · Dota 2 随机英雄</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1017'/%3E%3Cpath d='M32 8 38 26 56 32 38 38 32 56 26 38 8 32 26 26Z' fill='%23e7bd63'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%230b1017'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#heroGrid">跳到英雄图鉴</a>
+
+  <!-- 背景氛围光效 -->
+  <div class="ambient" aria-hidden="true">
+    <span class="ambient__orb ambient__orb--ember"></span>
+    <span class="ambient__orb ambient__orb--frost"></span>
+    <span class="ambient__ring ambient__ring--one"></span>
+    <span class="ambient__ring ambient__ring--two"></span>
+    <span class="ambient__grid"></span>
+  </div>
+
+  <!-- 图标库 -->
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icon-str" viewBox="0 0 24 24">
+      <path d="M13.4 1.8c.4 3.7-3 5.3-3 8.5 0 1.4 1 2.4 2.2 2.4 1.4 0 2.3-1.1 2.2-2.8 2.5 2 3.8 4.2 3.8 6.7 0 3.5-2.9 6-6.5 6s-6.5-2.5-6.5-6c0-4.6 4.3-7 7.8-14.8Z" fill="currentColor"/>
+      <path d="M12.1 15.2c1.8 1 2.8 2.2 2.8 3.6 0 1.5-1.2 2.7-2.8 2.7s-2.8-1.2-2.8-2.7c0-1.4 1.1-2.7 2.8-3.6Z" fill="currentColor" fill-opacity=".35"/>
+    </symbol>
+    <symbol id="icon-agi" viewBox="0 0 24 24">
+      <path d="M13.8 1.8 4.6 13.7h5.8l-1.6 8.5 9.6-12.4h-5.9l1.3-8Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-int" viewBox="0 0 24 24">
+      <path fill-rule="evenodd" clip-rule="evenodd" d="M12 5C7 5 3.2 9.2 1.8 12c1.4 2.8 5.2 7 10.2 7s8.8-4.2 10.2-7C20.8 9.2 17 5 12 5Zm0 10.7a3.7 3.7 0 1 1 0-7.4 3.7 3.7 0 0 1 0 7.4Z" fill="currentColor"/>
+      <circle cx="12" cy="12" r="1.8" fill="#0b1017"/>
+    </symbol>
+    <symbol id="icon-all" viewBox="0 0 24 24">
+      <path d="M12 1.6 14.7 9.3 22.4 12l-7.7 2.7L12 22.4l-2.7-7.7L1.6 12l7.7-2.7L12 1.6Z" fill="currentColor"/>
+      <circle cx="12" cy="12" r="1.6" fill="#0b1017"/>
+    </symbol>
+    <symbol id="icon-dice" viewBox="0 0 24 24">
+      <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4.6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="8.1" cy="8.1" r="1.45" fill="currentColor"/>
+      <circle cx="15.9" cy="8.1" r="1.45" fill="currentColor"/>
+      <circle cx="12" cy="12" r="1.45" fill="currentColor"/>
+      <circle cx="8.1" cy="15.9" r="1.45" fill="currentColor"/>
+      <circle cx="15.9" cy="15.9" r="1.45" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24">
+      <circle cx="10.7" cy="10.7" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/>
+      <path d="m15.7 15.7 4.7 4.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24">
+      <path d="M6 6 18 18M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-reset" viewBox="0 0 24 24">
+      <path d="M5.1 8.3A7.7 7.7 0 1 1 4.3 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      <path d="M4.6 3.7v4.9h4.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="m5 12.5 4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="brand">
+      <svg class="brand__mark" viewBox="0 0 48 48" aria-hidden="true">
+        <defs>
+          <linearGradient id="brandGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f9e5b6"/>
+            <stop offset=".48" stop-color="#d8a758"/>
+            <stop offset="1" stop-color="#8e5b23"/>
+          </linearGradient>
+        </defs>
+        <path d="M24 2.8 43 13.8v20.4L24 45.2 5 34.2V13.8Z" fill="#0b1017" stroke="url(#brandGold)" stroke-width="1.8"/>
+        <path d="M24 7.4 38.8 16v16L24 40.6 9.2 32V16Z" fill="none" stroke="rgba(216,167,88,.36)" stroke-width="1"/>
+        <path d="M24 9.8 26.7 21.3 38.2 24 26.7 26.7 24 38.2 21.3 26.7 9.8 24 21.3 21.3Z" fill="url(#brandGold)"/>
+        <circle cx="24" cy="24" r="3.3" fill="#0b1017"/>
+        <circle cx="24" cy="24" r="1.2" fill="#f6d996"/>
+      </svg>
+      <div class="brand__text">
+        <p class="brand__kicker">DOTA 2 <span>·</span> HERO RANDOMIZER</p>
+        <h1 class="brand__title">英雄命运轮盘</h1>
+      </div>
+    </div>
+    <div class="header__meta">
+      <div class="header__chip" aria-label="图鉴收录 128 位英雄">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span class="header__chip-label">全英雄图鉴</span>
+        <strong id="headerCount">128</strong>
+      </div>
+      <p class="header__tip">按 <kbd>空格</kbd> 随机抽取</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 左：随机抽取面板 -->
+    <section class="spotlight" id="spotlight" data-attr="none" aria-label="随机英雄抽取">
+      <div class="spotlight__head">
+        <div class="spotlight__label">
+          <span class="label-diamond" aria-hidden="true"></span>
+          <span id="spotlightLabel">本局天选</span>
+        </div>
+        <div class="round">
+          <span class="round__text">本轮 <b id="roundCount">0</b> / <span id="roundTotal">128</span></span>
+          <button class="round__reset" id="resetRound" type="button" hidden title="清空本轮已抽取记录">
+            <svg class="icon" aria-hidden="true"><use href="#icon-reset"/></svg>
+            <span>重置</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <img class="stage__img" id="stageImgA" alt="" draggable="false">
+        <img class="stage__img" id="stageImgB" alt="" draggable="false">
+        <div class="stage__veil" aria-hidden="true"></div>
+
+        <div class="stage__placeholder" id="stagePlaceholder" aria-hidden="true">
+          <div class="rune">
+            <span class="rune__ring"></span>
+            <span class="rune__inner">?</span>
+          </div>
+        </div>
+
+        <span class="stage__badge" id="stageBadge" aria-hidden="true">
+          <svg class="icon"><use id="stageBadgeUse" href="#icon-all"/></svg>
+        </span>
+        <span class="stage__scan" aria-hidden="true"></span>
+        <span class="stage__sparks" id="sparks" aria-hidden="true"></span>
+        <span class="stage__flash" aria-hidden="true"></span>
+        <span class="stage__corner stage__corner--tl" aria-hidden="true"></span>
+        <span class="stage__corner stage__corner--br" aria-hidden="true"></span>
+      </div>
+
+      <div class="identity">
+        <div class="identity__names">
+          <h2 class="identity__zh" id="heroName">命运尚未揭晓</h2>
+          <p class="identity__en" id="heroNameEn">AWAITING THE DRAW</p>
+        </div>
+        <div class="pills" id="heroPills">
+          <span class="pill pill--attr is-empty" id="pillAttr">
+            <svg class="icon" aria-hidden="true"><use id="pillAttrUse" href="#icon-all"/></svg>
+            <span id="pillAttrText">主属性</span>
+          </span>
+          <span class="pill pill--plain" id="pillAttack">攻击类型</span>
+          <span class="pill pill--diff" id="pillDiff" aria-label="难度未知">
+            <span>难度</span>
+            <span class="diff-dots" id="diffDots" aria-hidden="true"><i></i><i></i><i></i></span>
+          </span>
+        </div>
+      </div>
+
+      <div class="roles" id="heroRoles" aria-label="英雄定位">
+        <span class="roles__empty">定位与基础属性将在抽取后揭晓</span>
+      </div>
+
+      <dl class="stats" id="heroStats" aria-label="基础属性">
+        <div class="stat stat--str">
+          <dt><i aria-hidden="true"></i>力量</dt>
+          <dd id="statStr">—</dd>
+        </div>
+        <div class="stat stat--agi">
+          <dt><i aria-hidden="true"></i>敏捷</dt>
+          <dd id="statAgi">—</dd>
+        </div>
+        <div class="stat stat--int">
+          <dt><i aria-hidden="true"></i>智力</dt>
+          <dd id="statInt">—</dd>
+        </div>
+        <div class="stat stat--plain">
+          <dt>移速</dt>
+          <dd id="statMs">—</dd>
+        </div>
+        <div class="stat stat--plain">
+          <dt>射程</dt>
+          <dd id="statRange">—</dd>
+        </div>
+      </dl>
+
+      <button class="draw-btn" id="drawBtn" type="button">
+        <span class="draw-btn__shine" aria-hidden="true"></span>
+        <svg class="icon draw-btn__icon" aria-hidden="true"><use href="#icon-dice"/></svg>
+        <span class="draw-btn__label" id="drawBtnLabel">随机选择英雄</span>
+      </button>
+      <p class="spotlight__hint" id="spotlightHint">按 <kbd>空格</kbd> 抽取 <span>·</span> 本轮不重复</p>
+    </section>
+
+    <!-- 右：英雄图鉴 -->
+    <section class="gallery" id="gallery" aria-labelledby="galleryTitle">
+      <div class="gallery__panel">
+        <div class="gallery__head">
+          <div class="gallery__title-wrap">
+            <p class="eyebrow">HERO COMPENDIUM</p>
+            <div class="gallery__title-row">
+              <h2 id="galleryTitle">英雄图鉴</h2>
+              <span class="count-badge" id="visibleCount">128 位</span>
+            </div>
+          </div>
+          <div class="search" id="searchBox">
+            <svg class="icon search__icon" aria-hidden="true"><use href="#icon-search"/></svg>
+            <input class="search__input" id="searchInput" type="search" placeholder="搜索英雄 / 英文名 / 俗称" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="搜索英雄">
+            <button class="search__clear" id="searchClear" type="button" aria-label="清空搜索" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+            </button>
+            <kbd class="search__kbd" id="searchKbd" aria-hidden="true">/</kbd>
+          </div>
+        </div>
+        <div class="filter-row">
+          <div class="filters" id="attrFilters" role="group" aria-label="按主属性筛选"></div>
+          <p class="gallery__hint">点击任意头像，可直接选定该英雄</p>
+        </div>
+      </div>
+
+      <div class="hero-grid" id="heroGrid"></div>
+
+      <div class="empty" id="emptyState" hidden>
+        <div class="empty__rune" aria-hidden="true">?</div>
+        <h3>没有找到匹配的英雄</h3>
+        <p>换个关键词试试，或者清除当前的属性筛选。</p>
+        <button class="btn-ghost" id="emptyReset" type="button">清除全部筛选</button>
+      </div>
+
+      <noscript>
+        <p class="noscript">需要启用 JavaScript 才能加载英雄图鉴与随机抽取功能。</p>
+      </noscript>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>非官方粉丝作品 <span>·</span> Dota 2 英雄头像与数据版权归 Valve Corporation 所有</p>
+    <p class="site-footer__keys"><kbd>空格</kbd> 随机抽取 <span>·</span> <kbd>/</kbd> 搜索英雄 <span>·</span> <kbd>Esc</kbd> 清空搜索</p>
+  </footer>
+
+  <!-- 移动端悬浮抽取按钮 -->
+  <div class="mobile-dock" id="mobileDock">
+    <button class="mobile-dock__btn" id="mobileDrawBtn" type="button">
+      <svg class="icon" aria-hidden="true"><use href="#icon-dice"/></svg>
+      <span id="mobileDrawLabel">随机一位英雄</span>
+    </button>
+  </div>
+
+  <div class="sr-only" id="srAnnouncer" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/heroes.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
