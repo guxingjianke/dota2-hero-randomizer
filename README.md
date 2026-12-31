@@ -2,6 +2,8 @@
 
 一个纯前端的 Dota 2 小工具：主界面展示全部 **128 位英雄**的在线头像，点击按钮即可随机抽取一位，并查看它的主属性、定位、难度与基础属性。
 
+在线访问：<https://guxingjianke.github.io/dota2-hero-randomizer/>
+
 ## 功能
 
 - **全英雄图鉴**：128 位英雄头像与中英文名，按官方界面的属性分组排列——力量 → 敏捷 → 智力 → 全才，组内保持官方英雄列表顺序；点击任意头像可直接选定。
@@ -32,6 +34,17 @@ python -m http.server 8000
 | `空格` | 随机抽取（焦点在输入框时正常输入；焦点在其他按钮上时触发该按钮） |
 | `/` | 聚焦搜索框 |
 | `Esc` | 清空搜索；搜索框为空时退出搜索 |
+
+## 部署（GitHub Pages）
+
+站点通过 `gh-pages` 分支发布（内容与 `main` 保持一致），由 GitHub Pages 直接托管仓库根目录。
+
+改完代码后，把 `main` 和 `gh-pages` 一起推送即可自动重新发布：
+
+```bash
+git push origin main
+git push origin main:gh-pages
+```
 
 ## 文件结构
 
