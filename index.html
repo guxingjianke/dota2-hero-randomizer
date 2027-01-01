@@ -61,6 +61,10 @@
     <symbol id="icon-check" viewBox="0 0 24 24">
       <path d="m5 12.5 4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
+    <symbol id="icon-ban" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      <path d="M6.3 17.7 17.7 6.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    </symbol>
   </svg>
 
   <header class="site-header">
@@ -208,7 +212,19 @@
         </div>
         <div class="filter-row">
           <div class="filters" id="attrFilters" role="group" aria-label="按主属性筛选"></div>
-          <p class="gallery__hint">点击任意头像，可直接选定该英雄</p>
+          <p class="gallery__hint">点击头像选定 <span>·</span> 卡片左上角 <svg class="icon" aria-hidden="true"><use href="#icon-ban"/></svg> 自由 ban</p>
+        </div>
+        <div class="ban-bar" id="banBar" role="group" aria-label="Ban 位">
+          <div class="ban-bar__head">
+            <span class="ban-bar__title">
+              <svg class="icon" aria-hidden="true"><use href="#icon-ban"/></svg>
+              BAN 位
+            </span>
+            <span class="ban-bar__count">已 ban <b id="banCount">0</b> 位 <span class="ban-bar__limit">· 不限数量</span></span>
+            <button class="ban-bar__clear" id="banClear" type="button" hidden>全部解 ban</button>
+          </div>
+          <p class="ban-bar__empty" id="banEmpty">还没有 ban 位：点击任意英雄卡片左上角的 ⊘ 即可 ban 掉它（数量不限），被 ban 的英雄不会被抽到。</p>
+          <div class="ban-bar__list" id="banList" role="group" aria-label="已 ban 的英雄，点击可解除" hidden></div>
         </div>
       </div>
 
@@ -229,7 +245,7 @@
 
   <footer class="site-footer">
     <p>非官方粉丝作品 <span>·</span> Dota 2 英雄头像与数据版权归 Valve Corporation 所有</p>
-    <p class="site-footer__keys"><kbd>空格</kbd> 随机抽取 <span>·</span> <kbd>/</kbd> 搜索英雄 <span>·</span> <kbd>Esc</kbd> 清空搜索</p>
+    <p class="site-footer__keys"><kbd>空格</kbd> 随机抽取 <span>·</span> <kbd>B</kbd> ban 已选英雄 <span>·</span> <kbd>/</kbd> 搜索英雄 <span>·</span> <kbd>Esc</kbd> 清空搜索</p>
   </footer>
 
   <!-- 移动端悬浮抽取按钮 -->

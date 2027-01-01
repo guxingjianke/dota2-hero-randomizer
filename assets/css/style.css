@@ -1180,6 +1180,23 @@ kbd {
   animation: none;
 }
 
+/* 全部英雄都被 ban：抽取按钮不可用，但不再显示“正在抽取”的旋转骰子 */
+.draw-btn.is-exhausted:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.6) brightness(0.8);
+  box-shadow:
+    0 8px 20px -14px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.draw-btn.is-exhausted:disabled .draw-btn__icon {
+  animation: none;
+}
+
+.draw-btn.is-exhausted:disabled .draw-btn__shine {
+  display: none;
+}
+
 .spotlight__hint {
   margin-top: 10px;
   color: #828a97;
@@ -1458,12 +1475,227 @@ kbd {
   white-space: nowrap;
 }
 
+.gallery__hint span {
+  margin: 0 3px;
+  opacity: 0.5;
+}
+
+.gallery__hint .icon {
+  font-size: 12px;
+  vertical-align: -2px;
+  color: #a2abb8;
+}
+
+/* ---------- Ban 位面板 ---------- */
+
+.ban-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ban-bar__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 28px;
+}
+
+.ban-bar__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffb3a6;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+.ban-bar__title .icon {
+  color: #ff8a76;
+  font-size: 14px;
+}
+
+.ban-bar__count {
+  color: #98a1ae;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ban-bar__count b {
+  color: #ffc9bd;
+  font: 700 14px/1 var(--font-display);
+  letter-spacing: 0.03em;
+}
+
+.ban-bar__limit {
+  color: #6f7b89;
+}
+
+.ban-bar__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 112, 92, 0.34);
+  border-radius: 8px;
+  background: rgba(255, 112, 92, 0.08);
+  color: #ffb9ac;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.18s ease;
+  touch-action: manipulation;
+}
+
+.ban-bar__clear:hover {
+  border-color: rgba(255, 132, 114, 0.72);
+  background: rgba(255, 112, 92, 0.18);
+  color: #fff2ee;
+}
+
+.ban-bar__clear:active {
+  transform: scale(0.97);
+}
+
+.ban-bar__clear:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.ban-bar__empty {
+  color: #79838f;
+  font-size: 11.5px;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+}
+
+.ban-bar__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 78px;
+  overflow-y: auto;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+}
+
+.ban-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 33px;
+  padding: 0 9px 0 4px;
+  border: 1px solid rgba(255, 112, 92, 0.34);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 112, 92, 0.16), rgba(255, 112, 92, 0.055));
+  color: #f2ddd7;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.18s ease;
+  animation: chipIn 0.26s var(--ease-spring) both;
+  touch-action: manipulation;
+}
+
+.ban-chip:hover {
+  border-color: rgba(255, 138, 120, 0.74);
+  background: rgba(255, 112, 92, 0.22);
+  color: #fff5f2;
+}
+
+.ban-chip:active {
+  transform: scale(0.96);
+}
+
+.ban-chip__avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 25px;
+  height: 25px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(var(--attr-rgb), 0.3);
+  color: var(--attr-color);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ban-chip__avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.25);
+}
+
+.ban-chip.is-img-failed .ban-chip__avatar img {
+  display: none;
+}
+
+.ban-chip__name {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ban-chip__x {
+  color: #e0a99e;
+  font-size: 10px;
+  transition: color 0.2s ease;
+}
+
+.ban-chip:hover .ban-chip__x {
+  color: #fff;
+}
+
 /* ---------- 英雄头像网格 ---------- */
 
 .hero-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
   gap: 14px;
+}
+
+.hero-cell {
+  position: relative;
+  min-width: 0;
+  transition: transform 0.28s var(--ease-out);
+}
+
+.hero-cell:hover,
+.hero-cell:focus-within {
+  z-index: 2;
+}
+
+.hero-cell.is-roaming {
+  z-index: 4;
 }
 
 .hero-card {
@@ -1553,7 +1785,7 @@ kbd {
 .hero-card__check {
   position: absolute;
   top: 8px;
-  left: 8px;
+  right: 38px;
   z-index: 2;
   display: grid;
   place-items: center;
@@ -1571,6 +1803,96 @@ kbd {
   transform: scale(0.45);
   transition:
     opacity 0.2s ease,
+    transform 0.28s var(--ease-spring);
+}
+
+/* Ban 位开关：常驻卡片左上角，不依赖悬停，触屏也能直接点 */
+.hero-ban {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  background: rgba(6, 9, 14, 0.68);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #b9c1cc;
+  font-size: 13px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition:
+    color 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s var(--ease-spring),
+    opacity 0.2s ease;
+  touch-action: manipulation;
+}
+
+.hero-ban .icon {
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.hero-ban:hover,
+.hero-ban:focus-visible {
+  border-color: rgba(255, 132, 114, 0.82);
+  background: rgba(66, 18, 13, 0.88);
+  color: #ffb9ac;
+}
+
+.hero-ban:active {
+  transform: scale(0.9);
+}
+
+.hero-ban[aria-pressed="true"] {
+  border-color: rgba(255, 224, 214, 0.72);
+  background: linear-gradient(180deg, #ff9380 0%, #e25846 55%, #b93a2c 100%);
+  box-shadow:
+    0 4px 12px rgba(190, 55, 40, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #2a0b07;
+}
+
+.hero-ban[aria-pressed="true"]:hover,
+.hero-ban[aria-pressed="true"]:focus-visible {
+  background: linear-gradient(180deg, #ffa593 0%, #ef6a57 55%, #c94636 100%);
+  color: #1e0704;
+}
+
+/* 抽奖轮转期间暂时锁住 ban 操作，避免改动正在进行的抽签 */
+.hero-grid.is-rolling .hero-ban {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* 被 ban 卡片上的印章 */
+.hero-card__banmark {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  z-index: 2;
+  padding: 3px 8px 3px 9px;
+  border: 1.5px solid rgba(255, 136, 118, 0.9);
+  border-radius: 5px;
+  background: rgba(22, 8, 6, 0.66);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  color: #ffbcaf;
+  font: 700 10.5px/1.2 var(--font-display);
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-8deg) scale(0.78);
+  transition:
+    opacity 0.22s ease,
     transform 0.28s var(--ease-spring);
 }
 
@@ -1626,21 +1948,23 @@ kbd {
     transform: rotate(22deg) scale(1.08);
   }
 
-  .hero-card:hover {
-    z-index: 2;
+  .hero-cell:not(.is-banned):hover {
+    transform: translateY(-3px);
+  }
+
+  .hero-cell:hover .hero-card:not(.is-banned) {
     border-color: rgba(246, 217, 155, 0.64);
     box-shadow:
       0 18px 34px -18px rgba(0, 0, 0, 0.95),
       0 0 26px -10px rgba(var(--attr-rgb), 0.42);
-    transform: translateY(-3px);
   }
 
-  .hero-card:hover .hero-card__media img {
+  .hero-cell:hover .hero-card:not(.is-banned) .hero-card__media img {
     filter: brightness(1.05) saturate(1.08);
     transform: scale(1.065);
   }
 
-  .hero-card:hover .hero-card__shade {
+  .hero-cell:hover .hero-card:not(.is-banned) .hero-card__shade {
     opacity: 0.92;
   }
 
@@ -1654,16 +1978,18 @@ kbd {
 }
 
 /* 抽取时的滚动高亮 */
-.hero-card.is-roaming {
-  z-index: 4;
+.hero-cell.is-roaming {
+  transform: translateY(-2px);
+}
+
+.hero-cell.is-roaming .hero-card {
   border-color: rgba(248, 226, 174, 0.96);
   box-shadow:
     0 0 0 2px rgba(248, 226, 174, 0.86),
     0 0 34px -4px rgba(246, 217, 155, 0.56);
-  transform: translateY(-2px);
 }
 
-.hero-card.is-roaming .hero-card__media img {
+.hero-cell.is-roaming .hero-card__media img {
   filter: brightness(1.16) saturate(1.12);
   transform: scale(1.06);
 }
@@ -1709,6 +2035,67 @@ kbd {
 
 .hero-card.is-img-failed .hero-card__shade {
   background: linear-gradient(180deg, transparent 28%, rgba(4, 7, 11, 0.9) 100%);
+}
+
+/* 被 ban 的英雄：整体去色压暗 + 红色印章，仍可辨认和解 ban */
+.hero-card.is-banned {
+  border-color: rgba(255, 112, 92, 0.36);
+  box-shadow: 0 10px 22px -16px rgba(0, 0, 0, 0.9);
+  cursor: not-allowed;
+}
+
+.hero-card.is-banned::after {
+  background: linear-gradient(90deg, #ff7a66, rgba(255, 112, 92, 0.22) 55%, transparent);
+  opacity: 0.55;
+}
+
+.hero-card.is-banned .hero-card__media img {
+  filter: grayscale(1) brightness(0.46) contrast(0.96);
+  transform: scale(1.01);
+}
+
+.hero-card.is-banned .hero-card__shade {
+  background: linear-gradient(
+    180deg,
+    rgba(40, 10, 8, 0.4) 0%,
+    rgba(26, 8, 6, 0.48) 42%,
+    rgba(11, 4, 4, 0.94) 100%
+  );
+}
+
+.hero-card.is-banned .hero-card__attr {
+  opacity: 0.4;
+  filter: grayscale(0.6);
+}
+
+.hero-card.is-banned .hero-card__zh {
+  color: #b6ac9e;
+}
+
+.hero-card.is-banned .hero-card__en {
+  color: #8a8073;
+}
+
+.hero-card.is-banned .hero-card__check {
+  display: none;
+}
+
+.hero-card.is-banned .hero-card__banmark {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+}
+
+.hero-card.is-banned.is-img-failed {
+  background: radial-gradient(circle at 50% 36%, rgba(150, 46, 34, 0.34), #0f1319 72%);
+}
+
+.hero-card.is-banned.is-img-failed .hero-card__attr {
+  opacity: 0.32;
+}
+
+/* 点击已 ban 的卡片：轻微晃动提示不可选 */
+.hero-card.is-denied {
+  animation: cardShake 0.34s ease;
 }
 
 /* ---------- 空状态 ---------- */
@@ -1864,6 +2251,22 @@ kbd {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cardShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(3px);
+  }
+  70% {
+    transform: translateX(-2px);
   }
 }
 
@@ -2076,6 +2479,15 @@ kbd {
   .mobile-dock__btn:disabled .icon {
     animation: diceSpin 1.05s linear infinite;
   }
+
+  .mobile-dock__btn.is-exhausted:disabled {
+    cursor: not-allowed;
+    filter: grayscale(0.55) brightness(0.76);
+  }
+
+  .mobile-dock__btn.is-exhausted:disabled .icon {
+    animation: none;
+  }
 }
 
 @media (max-width: 700px) {
@@ -2263,7 +2675,44 @@ kbd {
   }
 
   .hero-card__check {
+    right: 32px;
+  }
+
+  .hero-ban {
+    top: 6px;
     left: 6px;
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+  }
+
+  .hero-ban .icon {
+    font-size: 14px;
+  }
+
+  .hero-card__banmark {
+    top: 42%;
+    padding: 2px 6px 2px 7px;
+    font-size: 9.5px;
+    letter-spacing: 0.13em;
+  }
+
+  .ban-bar {
+    margin-top: 11px;
+    padding-top: 10px;
+    gap: 7px;
+  }
+
+  .ban-bar__clear {
+    height: 30px;
+  }
+
+  .ban-bar__empty {
+    font-size: 11px;
+  }
+
+  .ban-bar__list {
+    max-height: 82px;
   }
 
   .site-footer {
@@ -2352,6 +2801,7 @@ kbd {
   }
 
   .stage__img,
+  .hero-cell,
   .hero-card,
   .stage__placeholder {
     transition: none !important;

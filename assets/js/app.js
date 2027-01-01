@@ -40,6 +40,7 @@
   // 老虎机式减速节奏：约 1.96 秒内完成 18 次预览后揭晓结果
   const ROLL_DELAYS = [44, 44, 48, 48, 54, 58, 64, 70, 80, 90, 102, 116, 132, 150, 172, 198, 228, 262];
   const ALL_FILTER = '*';
+  const BAN_STORAGE_KEY = 'dota2-hero-randomizer:bans:v1';
 
   const HEROES = Array.isArray(window.DOTA_HEROES) ? window.DOTA_HEROES.slice() : [];
 
@@ -83,6 +84,12 @@
   const emptyReset = $('#emptyReset');
   const attrFilters = $('#attrFilters');
 
+  const banBar = $('#banBar');
+  const banList = $('#banList');
+  const banEmpty = $('#banEmpty');
+  const banCount = $('#banCount');
+  const banClear = $('#banClear');
+
   const searchBox = $('#searchBox');
   const searchInput = $('#searchInput');
   const searchClear = $('#searchClear');
@@ -106,13 +113,30 @@
     filterAttr: ALL_FILTER,
     query: '',
     bag: new Set(), // 本轮已抽到的英雄 id
+    banned: new Set(), // 已 ban 的英雄 id，数量不限，不参与抽取
+  };
+
+  // 首次加载时记录面板的占位状态，ban 掉当前展示的英雄时用它恢复空面板
+  const initialUI = {
+    name: heroName.textContent,
+    nameEn: heroNameEn.textContent,
+    rolesHtml: heroRoles.innerHTML,
+    stats: [statStr, statAgi, statInt, statMs, statRange].map((el) => el.textContent),
+    pillAttrEmpty: pillAttr.classList.contains('is-empty'),
+    pillAttrHref: pillAttrUse.getAttribute('href'),
+    pillAttrText: pillAttrText.textContent,
+    pillAttack: pillAttack.textContent,
+    pillDiffLabel: pillDiff.getAttribute('aria-label'),
+    dotsOn: diffDots.map((dot) => dot.classList.contains('is-on')),
   };
 
   let cards = [];
+  let cardById = new Map();
+  let banBtnById = new Map();
   let activeLayer = -1;
   let preferredHost = 0; // 当前优先使用的 CDN 下标；某个源出现加载失败后自动提升到下一个源
   let displayedHeroId = null;
-  let roamCard = null;
+  let roamCell = null;
   let rollTimer = null;
   let rollToken = 0;
   let sparkTimer = null;
@@ -261,22 +285,197 @@
       const attr = ATTRS[hero.attr] || ATTRS.all;
       const stagger = Math.min(index, 18) * 16;
       const label = `选择英雄：${hero.zh}，${hero.en}`;
+      const banLabel = `把 ${hero.zh} 加入 ban 位`;
       return `
-        <button class="hero-card" type="button" data-id="${hero.id}" aria-label="${escapeHtml(label)}" aria-pressed="false" title="${escapeHtml(`${hero.zh} · ${hero.en}`)}" style="--attr-color:${attr.color};--attr-rgb:${attr.rgb};--stagger:${stagger}">
-          <span class="hero-card__media">
-            <img src="${imageUrl(hero.file)}" alt="" loading="lazy" decoding="async" draggable="false" data-file="${escapeHtml(hero.file)}" data-fallback-step="0">
-          </span>
-          <span class="hero-card__shade" aria-hidden="true"></span>
-          <span class="hero-card__attr" aria-hidden="true"><svg class="icon"><use href="#${attr.icon}"></use></svg></span>
-          <span class="hero-card__check" aria-hidden="true"><svg class="icon"><use href="#icon-check"></use></svg></span>
-          <span class="hero-card__text">
-            <span class="hero-card__zh">${escapeHtml(hero.zh)}</span>
-            <span class="hero-card__en">${escapeHtml(hero.en)}</span>
-          </span>
-        </button>`;
+        <div class="hero-cell" data-id="${hero.id}" style="--attr-color:${attr.color};--attr-rgb:${attr.rgb};--stagger:${stagger}">
+          <button class="hero-card" type="button" data-id="${hero.id}" aria-label="${escapeHtml(label)}" aria-pressed="false" title="${escapeHtml(`${hero.zh} · ${hero.en}`)}">
+            <span class="hero-card__media">
+              <img src="${imageUrl(hero.file)}" alt="" loading="lazy" decoding="async" draggable="false" data-file="${escapeHtml(hero.file)}" data-fallback-step="${preferredHost}">
+            </span>
+            <span class="hero-card__shade" aria-hidden="true"></span>
+            <span class="hero-card__attr" aria-hidden="true"><svg class="icon"><use href="#${attr.icon}"></use></svg></span>
+            <span class="hero-card__check" aria-hidden="true"><svg class="icon"><use href="#icon-check"></use></svg></span>
+            <span class="hero-card__banmark" aria-hidden="true">BANNED</span>
+            <span class="hero-card__text">
+              <span class="hero-card__zh">${escapeHtml(hero.zh)}</span>
+              <span class="hero-card__en">${escapeHtml(hero.en)}</span>
+            </span>
+          </button>
+          <button class="hero-ban" type="button" data-id="${hero.id}" aria-pressed="false" aria-label="${escapeHtml(banLabel)}" title="${escapeHtml(banLabel)}">
+            <svg class="icon" aria-hidden="true"><use href="#icon-ban"></use></svg>
+          </button>
+        </div>`;
     }).join('');
 
     cards = $$('.hero-card', heroGrid);
+    cardById = new Map(cards.map((card) => [Number(card.dataset.id), card]));
+    banBtnById = new Map($$('.hero-ban', heroGrid).map((button) => [Number(button.dataset.id), button]));
+  }
+
+  // ---------- Ban 位（数量不限） ----------
+  function availableHeroes() {
+    return HEROES.filter((hero) => !state.banned.has(hero.id));
+  }
+
+  function availableCount() {
+    let count = 0;
+    for (const hero of HEROES) {
+      if (!state.banned.has(hero.id)) count += 1;
+    }
+    return count;
+  }
+
+  function loadBanned() {
+    state.banned.clear();
+    try {
+      const raw = window.localStorage.getItem(BAN_STORAGE_KEY);
+      if (!raw) return;
+      const ids = JSON.parse(raw);
+      if (!Array.isArray(ids)) return;
+      for (const value of ids) {
+        const id = Number(value);
+        if (heroById.has(id)) state.banned.add(id);
+      }
+    } catch (error) {
+      // localStorage 不可用（无痕模式或部分 file:// 环境）时，ban 位只在本次会话内生效
+    }
+  }
+
+  function saveBanned() {
+    try {
+      window.localStorage.setItem(BAN_STORAGE_KEY, JSON.stringify([...state.banned]));
+    } catch (error) {
+      // 同上：存不了就只保留在内存里
+    }
+  }
+
+  function applyBanStateToCard(heroId) {
+    const hero = heroById.get(heroId);
+    const card = cardById.get(heroId);
+    const banBtn = banBtnById.get(heroId);
+    if (!hero || !card || !banBtn) return;
+
+    const banned = state.banned.has(heroId);
+    const cell = card.closest('.hero-cell');
+    const label = banned ? `解除 ban：${hero.zh}` : `把 ${hero.zh} 加入 ban 位`;
+
+    card.classList.toggle('is-banned', banned);
+    card.classList.remove('is-denied');
+    if (cell) cell.classList.toggle('is-banned', banned);
+    banBtn.setAttribute('aria-pressed', String(banned));
+    banBtn.setAttribute('aria-label', label);
+    banBtn.title = label;
+  }
+
+  function renderBanBar() {
+    const bannedHeroes = HEROES.filter((hero) => state.banned.has(hero.id));
+    const count = bannedHeroes.length;
+
+    banBar.classList.toggle('has-bans', count > 0);
+    banCount.textContent = String(count);
+    banClear.hidden = count === 0;
+    banClear.disabled = state.rolling || count === 0;
+    banEmpty.hidden = count !== 0;
+    banList.hidden = count === 0;
+
+    banList.innerHTML = bannedHeroes
+      .map((hero) => {
+        const attr = ATTRS[hero.attr] || ATTRS.all;
+        return `
+          <button class="ban-chip" type="button" data-id="${hero.id}" style="--attr-color:${attr.color};--attr-rgb:${attr.rgb}" aria-label="解除 ban：${escapeHtml(hero.zh)}" title="点击解除 ban">
+            <span class="ban-chip__avatar" aria-hidden="true">
+              <span class="ban-chip__initial">${escapeHtml(hero.zh.slice(0, 1))}</span>
+              <img src="${imageUrl(hero.file)}" alt="" loading="lazy" decoding="async" draggable="false" data-file="${escapeHtml(hero.file)}" data-fallback-step="${preferredHost}">
+            </span>
+            <span class="ban-chip__name">${escapeHtml(hero.zh)}</span>
+            <svg class="icon ban-chip__x" aria-hidden="true"><use href="#icon-close"/></svg>
+          </button>`;
+      })
+      .join('');
+  }
+
+  /** 让卡片、Ban 位列表、本轮计数与抽取按钮全部同步到最新的 ban 状态 */
+  function syncBanUI() {
+    for (const hero of HEROES) applyBanStateToCard(hero.id);
+    renderBanBar();
+    updateRoundUI();
+    refreshButtonLabels();
+  }
+
+  /** 把当前展示的英雄退回“尚未揭晓”的空面板 */
+  function clearSelection() {
+    state.selectedId = null;
+    state.source = null;
+
+    spotlight.classList.remove('has-hero', 'is-revealed', 'is-rolling');
+    spotlight.dataset.attr = 'none';
+    spotlightLabel.textContent = '本局天选';
+
+    for (const image of stageImgs) image.classList.remove('is-active');
+    stage.classList.remove('is-revealed', 'is-image-failed');
+    activeLayer = -1;
+    displayedHeroId = null;
+
+    heroName.textContent = initialUI.name;
+    heroNameEn.textContent = initialUI.nameEn;
+    pillAttr.classList.toggle('is-empty', initialUI.pillAttrEmpty);
+    pillAttrUse.setAttribute('href', initialUI.pillAttrHref);
+    pillAttrText.textContent = initialUI.pillAttrText;
+    pillAttack.textContent = initialUI.pillAttack;
+    pillDiff.setAttribute('aria-label', initialUI.pillDiffLabel);
+    diffDots.forEach((dot, index) => dot.classList.toggle('is-on', Boolean(initialUI.dotsOn[index])));
+    heroRoles.innerHTML = initialUI.rolesHtml;
+    [statStr, statAgi, statInt, statMs, statRange].forEach((el, index) => {
+      el.textContent = initialUI.stats[index];
+    });
+
+    updateSelectedCard(null);
+    refreshButtonLabels();
+  }
+
+  function toggleBan(heroId) {
+    if (state.rolling) return;
+    const hero = heroById.get(heroId);
+    if (!hero) return;
+
+    const banning = !state.banned.has(heroId);
+    if (banning) {
+      state.banned.add(heroId);
+      // 已 ban 的英雄不再计入本轮抽签记录
+      state.bag.delete(heroId);
+      // 正在展示的英雄被 ban：撤回展示，避免“本局天选”是被 ban 的英雄
+      if (state.selectedId === heroId) clearSelection();
+    } else {
+      state.banned.delete(heroId);
+    }
+
+    saveBanned();
+    syncBanUI();
+
+    const left = availableCount();
+    if (banning) {
+      srAnnouncer.textContent =
+        left === 0
+          ? `${hero.zh} 已加入 ban 位。全部 ${HEROES.length} 位英雄都已被 ban，无法继续抽取，请先解除至少一位英雄。`
+          : `${hero.zh} 已加入 ban 位，当前共 ban ${state.banned.size} 位，剩余 ${left} 位可抽取。`;
+    } else {
+      srAnnouncer.textContent = `已解除 ${hero.zh} 的 ban，当前共 ban ${state.banned.size} 位，剩余 ${left} 位可抽取。`;
+    }
+  }
+
+  function clearAllBans() {
+    if (state.rolling || state.banned.size === 0) return;
+    const removed = state.banned.size;
+    state.banned.clear();
+    saveBanned();
+    syncBanUI();
+    srAnnouncer.textContent = `已解除全部 ban 位（原 ${removed} 位），${HEROES.length} 位英雄均可抽取。`;
+  }
+
+  function pulseDenied(card) {
+    card.classList.remove('is-denied');
+    void card.offsetWidth;
+    card.classList.add('is-denied');
   }
 
   /**
@@ -311,6 +510,8 @@
       }
 
       card.hidden = !visible;
+      const cell = card.parentElement;
+      if (cell) cell.hidden = !visible;
       if (visible) shown += 1;
     }
 
@@ -417,11 +618,15 @@
   }
 
   function highlightRoam(heroId) {
-    if (roamCard) roamCard.classList.remove('is-roaming');
-    roamCard = null;
+    if (roamCell) roamCell.classList.remove('is-roaming');
+    roamCell = null;
     if (heroId === null || heroId === undefined) return;
-    roamCard = cards.find((card) => Number(card.dataset.id) === heroId) || null;
-    if (roamCard) roamCard.classList.add('is-roaming');
+    const card = cardById.get(heroId);
+    const cell = card ? card.closest('.hero-cell') : null;
+    if (cell) {
+      roamCell = cell;
+      cell.classList.add('is-roaming');
+    }
   }
 
   function spawnSparks(count) {
@@ -473,9 +678,23 @@
   }
 
   function refreshButtonLabels() {
+    const exhausted = availableCount() === 0;
+    const locked = state.rolling || exhausted;
+
+    drawBtn.classList.toggle('is-exhausted', exhausted && !state.rolling);
+    mobileDrawBtn.classList.toggle('is-exhausted', exhausted && !state.rolling);
+    drawBtn.disabled = locked;
+    mobileDrawBtn.disabled = locked;
+    drawBtn.setAttribute('aria-busy', String(state.rolling));
+
     if (state.rolling) {
       drawBtnLabel.textContent = '命运轮转中…';
       mobileDrawLabel.textContent = '命运轮转中…';
+      return;
+    }
+    if (exhausted) {
+      drawBtnLabel.textContent = '全部英雄已被 ban';
+      mobileDrawLabel.textContent = '全部英雄已被 ban';
       return;
     }
     const hasSelection = state.selectedId !== null;
@@ -485,16 +704,15 @@
 
   function setRollingUI(rolling) {
     state.rolling = rolling;
-    drawBtn.disabled = rolling;
-    mobileDrawBtn.disabled = rolling;
-    drawBtn.setAttribute('aria-busy', String(rolling));
     resetRound.disabled = rolling;
+    heroGrid.classList.toggle('is-rolling', rolling);
+    if (banClear) banClear.disabled = rolling || state.banned.size === 0;
     refreshButtonLabels();
   }
 
   function updateRoundUI() {
     roundCount.textContent = String(state.bag.size);
-    roundTotal.textContent = String(HEROES.length);
+    roundTotal.textContent = String(availableCount());
     resetRound.hidden = state.bag.size === 0;
   }
 
@@ -531,8 +749,9 @@
     selectHero(finalHero, 'random', { animate: true });
     setRollingUI(false);
 
-    if (state.bag.size === HEROES.length) {
-      srAnnouncer.textContent = `${describeHero(finalHero, '命运选中了')}本轮全部 ${HEROES.length} 位英雄已抽完，再抽将自动开启新一轮。`;
+    const availableTotal = availableCount();
+    if (state.bag.size === availableTotal) {
+      srAnnouncer.textContent = `${describeHero(finalHero, '命运选中了')}本轮全部 ${availableTotal} 位可抽英雄已抽完，再抽将自动开启新一轮。`;
     }
 
     // 按钮被禁用时浏览器可能会把焦点丢回 body，这里帮键盘用户把焦点还回抽取按钮
@@ -544,12 +763,18 @@
   function startRoll() {
     if (state.rolling || HEROES.length === 0) return;
 
-    // 本轮不重复：从尚未抽到的英雄里等概率选择；抽完一轮后自动开启新一轮
-    let pool = HEROES.filter((hero) => !state.bag.has(hero.id));
+    const available = availableHeroes();
+    if (available.length === 0) {
+      srAnnouncer.textContent = '全部英雄都已被 ban，请先解除至少一位英雄。';
+      return;
+    }
+
+    // 本轮不重复：从既没被 ban、本轮也没抽到过的英雄里等概率选择；抽完一轮后自动开启新一轮
+    let pool = available.filter((hero) => !state.bag.has(hero.id));
     let newRound = false;
     if (pool.length === 0) {
       newRound = true;
-      pool = HEROES.slice();
+      pool = available.slice();
     }
     const finalHero = pool[randomInt(pool.length)];
 
@@ -570,20 +795,21 @@
     const token = (rollToken += 1);
     let lastPreviewId = state.selectedId;
 
+    // 轮转预览只从可抽取的英雄里挑，不会闪出已被 ban 的头像
     const pickPreview = () => {
-      let candidate = HEROES[randomInt(HEROES.length)];
+      let candidate = available[randomInt(available.length)];
       let guard = 0;
       while (
-        HEROES.length > 1 &&
+        available.length > 1 &&
         (candidate.id === lastPreviewId || candidate.id === finalHero.id) &&
         guard < 60
       ) {
-        candidate = HEROES[randomInt(HEROES.length)];
+        candidate = available[randomInt(available.length)];
         guard += 1;
       }
-      if (HEROES.length > 1 && candidate.id === finalHero.id) {
-        const candidateIndex = HEROES.findIndex((hero) => hero.id === candidate.id);
-        candidate = HEROES[(candidateIndex + 1 + randomInt(HEROES.length - 1)) % HEROES.length];
+      if (available.length > 1 && candidate.id === finalHero.id) {
+        const candidateIndex = available.findIndex((hero) => hero.id === candidate.id);
+        candidate = available[(candidateIndex + 1 + randomInt(available.length - 1)) % available.length];
       }
       lastPreviewId = candidate.id;
       return candidate;
@@ -625,7 +851,8 @@
 
     const isStageImage = target.classList.contains('stage__img');
     const card = target.closest('.hero-card');
-    if (!isStageImage && !card) return;
+    const chip = target.closest('.ban-chip');
+    if (!isStageImage && !card && !chip) return;
 
     const file = target.dataset.file;
     if (!file) return;
@@ -644,6 +871,12 @@
       const wasActive = target.classList.contains('is-active');
       target.classList.remove('is-active');
       if (wasActive) stage.classList.add('is-image-failed');
+      return;
+    }
+
+    if (chip) {
+      chip.classList.add('is-img-failed');
+      target.removeAttribute('src');
       return;
     }
 
@@ -734,24 +967,62 @@
       if (event.detail > 0) resetRound.blur();
     });
 
-    // 点击头像直接选定
+    // 图鉴：左上角 ban 开关与卡片选定
     heroGrid.addEventListener('click', (event) => {
-      const target = event.target instanceof Element ? event.target.closest('.hero-card') : null;
-      if (!target || state.rolling) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
 
-      const hero = heroById.get(Number(target.dataset.id));
+      const banBtn = target.closest('.hero-ban');
+      if (banBtn) {
+        if (state.rolling) return;
+        toggleBan(Number(banBtn.dataset.id));
+        if (event.detail > 0) banBtn.blur();
+        return;
+      }
+
+      const cardEl = target.closest('.hero-card');
+      if (!cardEl || state.rolling) return;
+
+      const hero = heroById.get(Number(cardEl.dataset.id));
       if (!hero) return;
 
+      if (state.banned.has(hero.id)) {
+        // 已 ban 的英雄不能被选定：给一点晃动反馈并提示如何解除
+        pulseDenied(cardEl);
+        srAnnouncer.textContent = `${hero.zh} 已被 ban，点击卡片左上角的按钮可解除 ban。`;
+        if (event.detail > 0) cardEl.blur();
+        return;
+      }
+
       if (state.selectedId === hero.id) {
-        if (event.detail > 0) target.blur();
+        if (event.detail > 0) cardEl.blur();
         return;
       }
 
       selectHero(hero, 'manual', {
         animate: true,
-        blurTarget: event.detail > 0 ? target : null,
+        blurTarget: event.detail > 0 ? cardEl : null,
       });
       revealSpotlightIfNeeded();
+    });
+
+    // Ban 位列表：点击已 ban 的小头像即可解除
+    banList.addEventListener('click', (event) => {
+      const chip = event.target instanceof Element ? event.target.closest('.ban-chip') : null;
+      if (!chip || state.rolling) return;
+      const heroId = Number(chip.dataset.id);
+      toggleBan(heroId);
+      if (event.detail === 0) {
+        // 键盘操作时 chip 会随重渲染消失，把焦点交给对应卡片上的 ban 开关
+        const button = banBtnById.get(heroId);
+        if (button) button.focus({ preventScroll: true });
+      }
+    });
+
+    // 清空全部 ban 位
+    banClear.addEventListener('click', (event) => {
+      clearAllBans();
+      if (event.detail > 0) banClear.blur();
     });
 
     // 属性筛选
@@ -811,6 +1082,21 @@
         return;
       }
 
+      // B：把当前选中的英雄加入 / 移出 ban 位
+      if (
+        (event.key === 'b' || event.key === 'B') &&
+        !typing &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
+        if (!state.rolling && state.selectedId !== null) {
+          event.preventDefault();
+          toggleBan(state.selectedId);
+        }
+        return;
+      }
+
       if (
         (event.code === 'Space' || event.key === ' ') &&
         !typing &&
@@ -857,12 +1143,13 @@
     if (headerChip) headerChip.setAttribute('aria-label', `图鉴收录 ${HEROES.length} 位英雄`);
     roundTotal.textContent = String(HEROES.length);
 
+    loadBanned();
     buildSearchIndex();
     buildFilters();
     buildGallery();
+    syncBanUI();
     syncFilterButtons();
     updateSearchUI();
-    updateRoundUI();
     applyFilters();
     bindEvents();
     initMobileDock();
